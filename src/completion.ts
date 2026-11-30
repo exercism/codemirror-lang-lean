@@ -408,7 +408,7 @@ const common = new Set(
 const kindType = ["function", "constant", "enum", "class", "class", "type", "constant"];
 
 function sigDetail(sig: string): string {
-  return sig.length > 64 ? sig.slice(0, 63) + "…" : sig;
+  return sig.length > 40 ? sig.slice(0, 39) + "…" : sig;
 }
 
 function entryOption(ns: string, e: LeanEntry, method: boolean): Completion {
@@ -799,6 +799,8 @@ const docTheme = EditorView.baseTheme({
   ".cm-lean-doc code, .cm-lean-doc pre": { fontFamily: "monospace" },
   // The completion list's info panel.
   ".cm-completionInfo .cm-lean-doc": { padding: "0", maxHeight: "none" },
+  // Signatures make the list wide; keep room for the info panel beside it.
+  "&.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul": { maxWidth: "min(30em, 95vw)" },
 });
 
 /// Starts loading the index once the editor is focused, so that the first
