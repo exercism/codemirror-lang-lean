@@ -47,6 +47,7 @@ that is how programs use them far more often than proofs do.
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
 ```json
+"@codemirror/autocomplete": "^6.0.0",
 "@codemirror/language": "^6.10.1",
 "@codemirror/state": "^6.0.0",
 "@codemirror/view": "^6.0.0",
@@ -54,7 +55,7 @@ that is how programs use them far more often than proofs do.
 "@lezer/lr": "^1.4.0"
 ```
 
-The `@codemirror/state` and `@codemirror/view` ranges are wide on purpose. An
+The `@codemirror/autocomplete`, `@codemirror/state` and `@codemirror/view` ranges are wide on purpose. An
 editor extension only works with the copy of those two packages that the editor
 itself was built from, so the ranges have to accept whatever version the website
 has installed, rather than make the package manager install a second one.
@@ -114,11 +115,61 @@ what the hover shows, for a host that wants to present it differently.
 [vscode-lean4]: https://github.com/leanprover/vscode-lean4
 [unicode-input]: https://www.npmjs.com/package/@leanprover/unicode-input
 
+## Completion and signatures
+
+`lean()` also completes names, without a Lean server. It knows every public
+declaration of Lean's `Init` and `Std` libraries, from an index generated with
+Lean itself (see [Updating the completion index](#updating-the-completion-index)),
+and what the file itself declares.
+
+- `List.` lists what is in the namespace: definitions, constructors and
+  theorems, with the theorems last. `Std.` lists `HashMap`, `TreeMap` and the
+  other namespaces inside it.
+- `xs.` lists `List`'s methods when the file tells what `xs` is: a binder
+  `(xs : List Nat)`, `let xs : Array Int := …`, a structure field, a literal
+  (`"…"`, `'c'`, `[…]`, `#[…]`), a type ascription `(e : T)`, or the result
+  type of the previous call (`(s.splitOn ",").`, `s.splitOn "," |>.`). When
+  the type cannot be told, nothing is listed.
+- A name on its own (two letters or more) completes to the local names, the
+  file's declarations, names in the current and the open namespaces, and the
+  standard library's top level.
+- `Std` names are only offered once the file imports a module that declares
+  them, as Lean sees them: `import Std.Data.HashMap` brings in `Std.HashMap`,
+  `open Std` makes it `HashMap`. After `import`, module names complete.
+- The list shows each signature; the panel next to it shows the docstring.
+- Resting the pointer on a name shows its signature and docstring.
+- Nothing is offered inside comments and strings, or while a `\`-abbreviation
+  is being typed.
+- <kbd>Enter</kbd> accepts a suggestion that extends the word typed. At the end
+  of a word that is already complete it starts a new line, so the list, which
+  opens by itself, never swallows a line break.
+
+The suggestions come through `languageData`, so they show in the editor's own
+`autocompletion()` (basicSetup includes it) and need no setup. The index is
+split into about a hundred files that load the first time they are needed:
+the list of namespaces (21 KB compressed) when the editor gets focus, and a
+namespace's members when its name is typed. A bundler that splits code, as
+esbuild does on the Exercism website, gives each file its own chunk, so none of
+it is in the bundle that loads with the editor.
+
+```ts
+lean({ completion: false }); // no completion, no signature hovers
+lean({ completion: { hover: false } }); // completion without the hovers
+```
+
+`leanCompletionSource` is the completion source on its own, and
+`declarationAt(state, pos)` returns what the hover shows.
+
+The names, signatures and docstrings come from Lean 4, which is licensed under
+the Apache License 2.0. They are in `dist/data/`, with a `NOTICE` and a copy of
+that licence. The rest of the package is MIT licensed.
+
 ## Install
 
 To keep the package working on the Exercism website, don't change the versions of these packages:
 
 ```json
+"@codemirror/autocomplete": "^6.0.0",
 "@codemirror/language": "^6.10.1",
 "@codemirror/state": "^6.0.0",
 "@codemirror/view": "^6.0.0",
@@ -167,16 +218,23 @@ The repo is structured as follows:
 │   ├── interp-prefix.ts, std-namespace.ts, qualified-type.ts (hand-written tokenizers)
 │   ├── tokens.ts, std-tokens.ts, qualified-type-tokens.ts (what the grammar imports them through)
 │   ├── indent.ts (indentation on Enter)
-│   └── unicode-input.ts (the `\`-abbreviations)
+│   ├── unicode-input.ts (the `\`-abbreviations)
+│   ├── completion.ts (completion and signature hovers)
+│   ├── lean-index.ts (loads the index, decides what an import makes visible)
+│   ├── lean-scope.ts (reads the file: imports, declarations, open namespaces, locals)
+│   ├── completion-types.ts (the index's format)
+│   └── data (the generated index, with NOTICE and LICENSE-LEAN)
 ├── test
 │   ├── cases (test cases)
 │   │   └ *.txt (test case)
 │   ├── grammar.test.ts (test file)
 │   ├── indent.test.ts (test file)
+│   ├── completion.test.ts (test file)
 │   ├── parser.ts (the parser the tests share)
 │   └── unicode-input.test.ts (test file)
 ├── tools
-│   └── parse-corpus.mjs (parses a tree of .lean files, dev only)
+│   ├── parse-corpus.mjs (parses a tree of .lean files, dev only)
+│   └── index (extract.lean and build.mjs, which generate src/data)
 ├── index.html (dev server file)
 ├── rollup.config.js (bundling config)
 ├── tsconfig.json (typescript config)
@@ -216,6 +274,29 @@ Point it at a checkout of the [Lean track][track], or at Lean's own `src/Init`
 and `src/Std`.
 
 [track]: https://github.com/exercism/lean
+
+## Updating the completion index
+
+The index in `src/data/` is generated, and committed so that building the
+package needs no Lean. Regenerate it when the [Lean track][track] moves to a new
+Lean version (all its exercises pin the same one in `lean-toolchain`):
+
+1. Set `tools/index/lean-toolchain` to the track's version.
+2. With that toolchain installed (`elan toolchain install <version>`), run, from
+   `tools/index/`:
+
+   ```shell
+   lean --run extract.lean /tmp/decls.jsonl /tmp/modules.jsonl
+   node build.mjs /tmp/decls.jsonl /tmp/modules.jsonl
+   ```
+
+   The first step takes about a minute.
+3. Update the version in `tools/index/NOTICE`, run the tests, and release.
+
+`extract.lean` writes every public declaration of `Init` and `Std` (leaving
+out deprecated ones and what Lean generates: `match_`, `proof_`, equation
+lemmas, recursors, instances), with its signature, docstring and module.
+`build.mjs` groups them by namespace into files of about 100 KB.
 
 ## Building
 

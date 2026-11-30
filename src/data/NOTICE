@@ -1,0 +1,11 @@
+The completion index in this directory (index.js and c*.js) holds the names,
+type signatures and documentation comments of the declarations in Lean 4's
+Init and Std libraries, version 4.29.0, extracted by tools/index/extract.lean.
+
+Lean 4: https://github.com/leanprover/lean4
+Copyright (c) Microsoft Corporation, the Lean FRO and the Lean 4 contributors.
+Licensed under the Apache License, Version 2.0; a copy is in LICENSE-LEAN in
+this directory. The documentation comments are reproduced unchanged; the
+signatures are Lean's pretty-printed output, lightly reformatted.
+
+The rest of this package is MIT licensed, see LICENSE at the package root.
