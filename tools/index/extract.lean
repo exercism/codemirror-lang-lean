@@ -74,6 +74,7 @@ def kindOf (env : Environment) (n : Name) : ConstantInfo → String
 unsafe def main (args : List String) : IO Unit := do
   let [declsPath, modsPath] := args | throw (IO.userError "usage: extract <decls.jsonl> <modules.jsonl>")
   initSearchPath (← findSysroot)
+  enableInitializersExecution
   let env ← importModules #[{ module := `Init }, { module := `Std }] {} (loadExts := true)
   let ctx : Core.Context := { fileName := "<extract>", fileMap := default, maxHeartbeats := 0 }
   let instances := (instanceExtension.getState env).instanceNames
