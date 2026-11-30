@@ -546,7 +546,8 @@ const completionKeywords = [
   "unless", "mut", "by", "termination_by", "decreasing_by", "partial",
   "private", "protected", "example", "section", "variable", "universe",
   "calc", "exact", "intro", "induction", "cases", "simp", "omega", "decide",
-  "rfl", "sorry",
+  "rfl", "sorry", "try", "catch", "finally", "break", "continue",
+  "syntax", "macro", "macro_rules", "notation", "elab", "deriving", "extends",
 ];
 
 /// Words after which a new name is being written, not an existing one used.
@@ -814,11 +815,19 @@ const prefetch = ViewPlugin.define((view) => {
   return {};
 });
 
-/// Enter at the end of a word that is already complete starts a new line
-/// instead of accepting a suggestion. The list opens by itself while typing,
-/// and without this, ending a line with a name the list also offers (or one
-/// it does not know, with a near match) would swallow the Enter or change
-/// the name. Enter still accepts a suggestion that extends the word typed.
+/// Whether the person has moved through the open list (arrow keys) or
+/// asked for it (Ctrl+Space) since they last typed.
+const chose = new WeakMap<EditorView, boolean>();
+
+/// What Enter does while the list is open. The list opens by itself, so
+/// Enter mostly arrives meaning "new line":
+/// - after a dot (`xs.fo`), Enter accepts a suggestion that extends the
+///   word, as in VS Code;
+/// - for a name on its own, Enter accepts only once the person has moved
+///   through the list or opened it with Ctrl+Space, because the list cannot
+///   know every name (a syntax category, a name from another file) and would
+///   otherwise turn `term` into `termination_by` at the end of a line;
+/// - at the end of a word that is already complete, Enter starts a new line.
 const enterKeepsWord: Command = (view) => {
   const { state } = view;
   // "pending" too: the list stays open while it is being updated, and Enter
@@ -828,9 +837,13 @@ const enterKeepsWord: Command = (view) => {
   const sel = state.selection.main;
   if (!selected || !sel.empty) return false;
   const line = state.doc.lineAt(sel.head);
-  const word = wordRe.exec(line.text.slice(0, sel.head - line.from))?.[0] ?? "";
-  if (word && selected.label.startsWith(word) && selected.label !== word) return false;
-  if (!word) return false;
+  const before = line.text.slice(0, sel.head - line.from);
+  const word = wordRe.exec(before)?.[0] ?? "";
+  const afterDot = before[before.length - word.length - 1] === ".";
+  const extends_ = !!word && selected.label.startsWith(word) && selected.label !== word;
+  if (chose.get(view) && selected.label !== word) return false;
+  if (afterDot && extends_) return false;
+  if (!word && !chose.get(view) && !afterDot) return false;
   closeCompletion(view);
   return false;
 };
@@ -853,8 +866,12 @@ export function leanCompletion(
     Prec.highest(
       EditorView.domEventHandlers({
         keydown(event, view) {
-          if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey)
-            enterKeepsWord(view);
+          const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+          if (event.key === "Enter" && plain) enterKeepsWord(view);
+          else if (/^(ArrowUp|ArrowDown|PageUp|PageDown)$/.test(event.key)) {
+            if (completionStatus(view.state) !== null) chose.set(view, true);
+          } else if (event.key === " " && event.ctrlKey) chose.set(view, true);
+          else if (event.key.length === 1 || event.key === "Backspace") chose.set(view, false);
           return false;
         },
       })

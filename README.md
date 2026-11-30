@@ -140,9 +140,14 @@ and what the file itself declares.
 - Resting the pointer on a name shows its signature and docstring.
 - Nothing is offered inside comments and strings, or while a `\`-abbreviation
   is being typed.
-- <kbd>Enter</kbd> accepts a suggestion that extends the word typed. At the end
-  of a word that is already complete it starts a new line, so the list, which
-  opens by itself, never swallows a line break.
+- The list opens by itself, so <kbd>Enter</kbd> is careful not to take a line
+  break for a choice. After a dot (`xs.fo`) it accepts a suggestion that
+  extends the word, as in VS Code. For a name on its own it accepts only once
+  you have moved through the list with the arrow keys or opened it with
+  <kbd>Ctrl</kbd>+<kbd>Space</kbd>: the list cannot know every name (a syntax
+  category, a name from another file), and would otherwise turn `term` into
+  `termination_by` at the end of a line. At the end of a word that is already
+  complete, it starts a new line.
 
 The suggestions come through `languageData`, so they show in the editor's own
 `autocompletion()` (basicSetup includes it) and need no setup. The index is
