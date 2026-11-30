@@ -759,21 +759,28 @@ function renderMarkdown(dom: HTMLElement, md: string) {
   flush();
 }
 
+// Lean's docstrings come as Markdown with punctuation escaped (`pat\.`,
+// `mis\-match`), so a backslash before ASCII punctuation outside code is
+// dropped, as CommonMark does.
+const unescape = (text: string) => text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
+
 function inline(parent: HTMLElement, text: string) {
-  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\([^)]*\)/g;
+  const re = /\\([!-/:-@[-`{-~])|`([^`]+)`|\*\*((?:\\.|[^*])+)\*\*|\[((?:\\.|[^\]])+)\]\([^)]*\)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     if (m.index > last) parent.append(text.slice(last, m.index));
     if (m[1] !== undefined) {
-      const c = document.createElement("code");
-      c.textContent = m[1];
-      parent.append(c);
+      parent.append(m[1]);
     } else if (m[2] !== undefined) {
+      const c = document.createElement("code");
+      c.textContent = m[2];
+      parent.append(c);
+    } else if (m[3] !== undefined) {
       const b = document.createElement("strong");
-      b.textContent = m[2];
+      b.textContent = unescape(m[3]);
       parent.append(b);
-    } else parent.append(m[3]);
+    } else parent.append(unescape(m[4]));
     last = m.index + m[0].length;
   }
   if (last < text.length) parent.append(text.slice(last));
