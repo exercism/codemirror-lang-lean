@@ -1,13 +1,18 @@
 {
   "name": "@exercism/codemirror-lang-lean",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Lean language support for CodeMirror",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/exercism/codemirror-lang-lean.git"
   },
+  "homepage": "https://github.com/exercism/codemirror-lang-lean#readme",
+  "bugs": {
+    "url": "https://github.com/exercism/codemirror-lang-lean/issues"
+  },
   "scripts": {
     "prepare": "bun --bun rollup -c",
+    "test": "bun run prepare && bun test",
     "dev": "vite"
   },
   "type": "module",
@@ -18,6 +23,9 @@
     "require": "./dist/index.cjs"
   },
   "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
   "publishConfig": {
     "access": "public"
