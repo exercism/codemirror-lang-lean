@@ -5,6 +5,7 @@
     "": {
       "name": "@exercism/codemirror-lang-uiua",
       "dependencies": {
+        "@codemirror/autocomplete": "^6.0.0",
         "@codemirror/language": "^6.10.1",
         "@codemirror/state": "^6.0.0",
         "@codemirror/view": "^6.0.0",

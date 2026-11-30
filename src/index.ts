@@ -10,12 +10,20 @@ import { styleTags, tags as t } from "@lezer/highlight";
 import { leanIndent } from "./indent";
 import { leanUnicodeInput } from "./unicode-input";
 import type { LeanUnicodeInputConfig } from "./unicode-input";
+import { leanCompletion } from "./completion";
+import type { LeanCompletionConfig } from "./completion";
 
 export {
   leanUnicodeInput,
   convertLeanAbbreviations,
   abbreviationHintAt,
 } from "./unicode-input";
+export {
+  leanCompletion,
+  leanCompletionSource,
+  declarationAt,
+} from "./completion";
+export type { LeanCompletionConfig } from "./completion";
 export type {
   LeanUnicodeInputConfig,
   AbbreviationHint,
@@ -97,14 +105,22 @@ export interface LeanConfig {
   /// Lean's `\`-abbreviations (`\to` → `→`), as in VS Code. On by default;
   /// pass `false` to leave them out, or an object to configure them.
   unicodeInput?: boolean | LeanUnicodeInputConfig;
+  /// Completion of names from Lean's standard library and the file, and
+  /// signatures on hover. On by default; pass `false` to leave them out.
+  completion?: boolean | LeanCompletionConfig;
 }
 
 export function lean(config: LeanConfig = {}) {
-  const { unicodeInput = true } = config;
-  return new LanguageSupport(
-    leanLanguage,
+  const { unicodeInput = true, completion = true } = config;
+  return new LanguageSupport(leanLanguage, [
     unicodeInput === false
       ? []
-      : [leanUnicodeInput(unicodeInput === true ? {} : unicodeInput)]
-  );
+      : leanUnicodeInput(unicodeInput === true ? {} : unicodeInput),
+    completion === false
+      ? []
+      : leanCompletion(
+          (data) => leanLanguage.data.of(data),
+          completion === true ? {} : completion
+        ),
+  ]);
 }
