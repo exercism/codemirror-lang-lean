@@ -116,6 +116,20 @@ what the hover shows, for a host that wants to present it differently.
 
 ## Install
 
+To keep the package working on the Exercism website, don't change the versions of these packages:
+
+```json
+"@codemirror/language": "^6.10.1",
+"@codemirror/state": "^6.0.0",
+"@codemirror/view": "^6.0.0",
+"@lezer/highlight": "^1.2.0",
+"@lezer/lr": "^1.4.0"
+```
+
+A range the website's lockfile doesn't already have makes it install a second
+copy of that package, and the editor extensions built on the second copy then
+do nothing.
+
 - NPM: `npm install @exercism/codemirror-lang-lean`
 - Yarn: `yarn add @exercism/codemirror-lang-lean`
 - Bun: `bun add @exercism/codemirror-lang-lean`
@@ -140,6 +154,10 @@ The repo is structured as follows:
 
 ```text
 .
+├── .github/workflows
+│   ├── test.yml (builds and tests every pull request and push to main)
+│   ├── publish.yml (publishes to npm when a v* tag is pushed)
+│   └── sync-labels.yml (keeps the issue labels in step with Exercism's)
 ├── src
 │   ├── index.ts (the main plugin: language, highlighting, `lean()`)
 │   ├── syntax.grammar (the Lezer grammar)
@@ -179,7 +197,10 @@ Any changes to the grammar will auto-refresh the dev server's rendered contents.
 ## Testing
 
 The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
+Run `bun run test` to build the package and then run these tests (`bun test`
+alone runs them without building; the tests build their own parser from the
+grammar). The Test workflow runs the same command on every pull request and on
+every push to `main`.
 
 Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
 
@@ -196,6 +217,20 @@ and `src/Std`.
 
 [track]: https://github.com/exercism/lean
 
+## Building
+
+Run `bun run prepare` to build the package into `dist/`.
+`bun install` runs the same command, so a fresh install also builds the package.
+Only `dist/` is published, along with this README and the licence.
+
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+To publish a new version, set `version` in `package.json` and commit it.
+Then push a tag made of `v` followed by that version, for example `v1.0.0`.
+The tag starts the Publish workflow, which builds and tests the package and publishes it to npm.
+If the tag differs from `version`, the workflow stops before it publishes.
+
+The workflow calls Exercism's shared
+[`npm-publish.yml`](https://github.com/exercism/github-actions/blob/main/.github/workflows/npm-publish.yml),
+which publishes through npm's trusted publishing, so the repository needs no npm token.
+The package on npmjs.com needs a trusted publisher that names this repository and `publish.yml`.
