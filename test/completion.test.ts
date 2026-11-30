@@ -124,6 +124,7 @@ describe("plain names", () => {
   test("not where a new name is written", async () => {
     expect(await complete("def hel|")).toBeNull();
     expect(await complete("def f := fun ac|")).toBeNull();
+    expect(await complete("namespace Bob\ndef x := 1\nend Bo|")).toBeNull();
   });
   test("names of an open namespace", async () => {
     expect(await complete("open List\n#eval repl|")).toContain("replicate");

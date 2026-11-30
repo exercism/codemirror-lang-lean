@@ -550,7 +550,7 @@ const completionKeywords = [
 ];
 
 /// Words after which a new name is being written, not an existing one used.
-const binding = /(?:^|[^\p{L}\p{N}_'!?])(?:def|theorem|lemma|abbrev|structure|inductive|class|instance|namespace|section|fun|λ|let|mut|have|for|axiom|opaque|example|variable|universe)\s+$/u;
+const binding = /(?:^|[^\p{L}\p{N}_'!?])(?:end|def|theorem|lemma|abbrev|structure|inductive|class|instance|namespace|section|fun|λ|let|mut|have|for|axiom|opaque|example|variable|universe)\s+$/u;
 
 export const leanCompletionSource: CompletionSource = async (
   context: CompletionContext
@@ -602,7 +602,7 @@ export const leanCompletionSource: CompletionSource = async (
   if (binding.test(before.slice(0, before.length - word.length))) return null;
   const cx = await contextAt(state, pos);
   if (context.aborted) return null;
-  if (/^\s*(?:open|namespace|export)\b/.test(before)) {
+  if (/^\s*(?:open|export)\b/.test(before)) {
     const options = cx.vis.childNamespaces("").map(namespaceOption);
     for (const n of cx.info.namespaces) if (!n.includes(".")) options.push(namespaceOption(n));
     return { from, options, validFor };
