@@ -1,6 +1,6 @@
 The completion index in this directory (index.js and c*.js) holds the names,
 type signatures and documentation comments of the declarations in Lean 4's
-Init and Std libraries, version 4.29.0, extracted by tools/index/extract.lean.
+Init and Std libraries, version 4.36.0, extracted by tools/index/extract.lean.
 
 Lean 4: https://github.com/leanprover/lean4
 Copyright (c) Microsoft Corporation, the Lean FRO and the Lean 4 contributors.
