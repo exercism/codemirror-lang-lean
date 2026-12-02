@@ -117,13 +117,17 @@ what the hover shows, for a host that wants to present it differently.
 
 ## Completion and signatures
 
-`lean()` also completes names, without a Lean server. It knows every public
-declaration of Lean's `Init` and `Std` libraries, from an index generated with
+`lean()` also completes names, without a Lean server. It knows the public
+definitions of Lean's `Init` and `Std` libraries, and the theorems about the
+common types, from an index generated with
 Lean itself (see [Updating the completion index](#updating-the-completion-index)),
 and what the file itself declares.
 
 - `List.` lists what is in the namespace: definitions, constructors and
-  theorems, with the theorems last. `Std.` lists `HashMap`, `TreeMap` and the
+  theorems, with the theorems last. Theorems are included for the top level
+  and the common types (`Nat`, `Int`, `List`, `Array`, `String`, `Option`,
+  `Std.HashMap` and a few more, listed in `tools/index/build.mjs`), which keeps
+  the index to about 5 MB instead of 11. `Std.` lists `HashMap`, `TreeMap` and the
   other namespaces inside it.
 - `xs.` lists `List`'s methods when the file tells what `xs` is: a binder
   `(xs : List Nat)`, `let xs : Array Int := …`, a structure field, a literal
@@ -151,8 +155,8 @@ and what the file itself declares.
 
 The suggestions come through `languageData`, so they show in the editor's own
 `autocompletion()` (basicSetup includes it) and need no setup. The index is
-split into about a hundred files that load the first time they are needed:
-the list of namespaces (21 KB compressed) when the editor gets focus, and a
+split into about forty files that load the first time they are needed:
+the list of namespaces (20 KB compressed) when the editor gets focus, and a
 namespace's members when its name is typed. A bundler that splits code, as
 esbuild does on the Exercism website, gives each file its own chunk, so none of
 it is in the bundle that loads with the editor.
@@ -301,7 +305,8 @@ Lean version (all its exercises pin the same one in `lean-toolchain`):
 `extract.lean` writes every public declaration of `Init` and `Std` (leaving
 out deprecated ones and what Lean generates: `match_`, `proof_`, equation
 lemmas, recursors, instances), with its signature, docstring and module.
-`build.mjs` groups them by namespace into files of about 100 KB.
+`build.mjs` keeps theorems only for the namespaces in `THEOREM_NAMESPACES`,
+and groups the rest by namespace into files of about 100 KB.
 
 ## Building
 

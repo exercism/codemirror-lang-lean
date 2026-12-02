@@ -31,6 +31,16 @@ const idOf = (m) => (isInit(m) ? 0 : moduleId.get(m));
 
 const KIND = { def: 0, theorem: 1, constructor: 2, structure: 3, class: 4, type: 5, axiom: 6 };
 
+// Theorems are three quarters of the index, most of them about internals and
+// rarely used types. Only these namespaces keep theorems: the top level and
+// the types students prove things about. Every namespace keeps its
+// definitions.
+const THEOREM_NAMESPACES = new Set([
+  "", "Nat", "Int", "List", "Array", "String", "Option", "Bool", "Char", "Fin",
+  "Prod", "Sum", "Except", "Function", "Vector",
+  "Std.HashMap", "Std.HashSet", "Std.TreeMap", "Std.TreeSet",
+]);
+
 // `List.map.{u_1, u_2} {α : Type u_1} ... : List β` → `{α : Type u_1} ... : List β`.
 // Anonymous instance binders print as `{x✝ : BEq α}`; show them as Lean is
 // written, `[BEq α]`.
@@ -52,6 +62,7 @@ for (const d of decls) {
   const ns = dot < 0 ? "" : d.name.slice(0, dot);
   const short = dot < 0 ? d.name : d.name.slice(dot + 1);
   const theorem = d.kind === "theorem";
+  if (theorem && !THEOREM_NAMESPACES.has(ns)) continue;
   const flags = (d.method ? 1 : 0) | (d.protected ? 2 : 0);
   const entry = [short, KIND[d.kind] ?? 0, idOf(d.module), flags,
     tidySignature(d.target ?? d.name, d.signature), d.doc.trim(), d.returns];
